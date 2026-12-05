@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Quest 3 rendered the frame without per-eye camera textures. Test the environment camera feed in v0.1.1 before continuing stereo alignment work.
+Feasibility is blocked on Quest 3 camera access in Browser 158. Resume the live filter check when the browser can supply outward-facing camera frames. Phase 2 reference parity also remains open.
 
 ## Working agreements
 
