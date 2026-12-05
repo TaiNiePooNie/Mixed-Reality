@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Verify v0.2.1 image orientation during head turns and tilts on Quest 3, then check near-distance alignment. Live filtering and trigger cycling were previously confirmed. Foreground occlusion remains open.
+Verify the v1.0.0 playable deck on Quest 3. Check per-eye orientation and zoom, bare-hand and controller handling, overlapping apertures, room placement, audio, haptics, and sustained frame timing. The desktop path and simulated WebXR checks cover implementation behavior.
 
 ## Working agreements
 

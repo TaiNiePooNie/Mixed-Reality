@@ -52,4 +52,18 @@ Thermal, night vision and X-ray appearances derive from visible camera imagery. 
 | 1 | Quest 3 tester confirmed live effects and trigger cycling after v0.1.2. Both eyes see the card image. Moving a hand in front of or behind the card produces the same filtering. | v0.2.1 adds per-eye orientation controls after a report of reversed motion during head turns and tilts. Verify that both views move together using the split aperture, then check alignment up close. Foreground occlusion is open. |
 | 2 | Exported 13 evaluated card meshes with Blender 5.3, preserving the original 32 mm body width and 3.2 mm thickness in the GLB. v0.1.3 draws the body, bevels, switches, markings and filter aperture at the existing 20 cm play scale. | Check the profile and controls on Quest. Full Blender compositor and material parity remains open. |
 
+| 3 | Unlimited repeated draws, controller and tracked-hand pickup, distance catch, handoff, tracked release velocity, wall and floor collisions, tabletop support and return. Software checked handoff, reset, release velocity and settling. | Confirm tracking, hand feel, and actual room plane availability on Quest 3. |
+| 4 | Per-eye depth-ordered filter stacking, tracked and room occlusion, optional browser live depth, and independent card settings. Tap cycles. Hold opens settings. Calibration includes orientation and zoom. | Run physical alignment and occlusion checks, including a hand crossing in front of two intersecting cards. |
+| 5 | Presets 001–006 ship with independent variants, controls, labels and painted accents. Desktop exercised each preset and both settings. | Compare the variants against real room lighting. |
+| 6 | Presets 007–012 complete the deck. Desktop exercised all twelve, mixed stacks and duplicate settings. | Tune defaults and color/detail in an actual headset. |
+| 7 | Visual catch cues, press progress, spatial sounds, haptics, and comfort settings. Renderer culls offscreen cards, shares one mesh, reuses eye buffers and reports frame intervals, CPU work and peak card count on session exit. | Measure sustained headset frame timing, actual haptics, and comfort under dense stacks. |
+| 8 | Versioned static build for GitHub Pages. Browser checks cover fresh launch, permission recovery, mocked two-eye play, calibration and session exit. | Run the full draw–configure–stack–throw–retrieve checklist on a physical Quest 3. |
+
+## Quest acceptance
+
+- Run calibration with a doorframe, then turn and tilt your head and repeat the check closer up. Note the reported camera source.
+- In a fresh session draw two copies of one filter and a different filter. Give the copies visibly different settings. Overlap and cross them and check the stack order separately in each eye.
+- Pass a controller and bare hand in front of a card. Throw cards, let them settle on detected surfaces and re-grab. Repeat after temporarily losing tracking.
+- Repeat muted and with reduced motion. Exit and record the headset/browser versions, available depth and room surfaces, peak count and frame intervals. Simulated timings use software rendering and cannot qualify the headset.
+
 [Original card geometry](assets/PASSTHRU-001.glb) · [Comparison views and headset check](README.md)

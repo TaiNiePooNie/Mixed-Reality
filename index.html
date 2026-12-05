@@ -1,9 +1,83 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Passthru · E-ink</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#191c1b;color:#e8ebe6;font:16px system-ui}main{max-width:860px;margin:6vh auto;padding:24px}h1{font-size:clamp(28px,6vw,52px);letter-spacing:-.055em;margin:8px 0 24px}small,output{font:13px monospace}canvas{width:100%;aspect-ratio:3/2;background:#323733;border-radius:12px;display:block}nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}button,select{background:#e8ebe6;color:#191c1b;border:0;border-radius:6px;padding:12px;font:inherit}output{display:block;white-space:pre-wrap;line-height:1.55}
-</style>
-<main><small>PASSTHRU-001 · v0.2.1</small><h1>E-INK</h1><canvas width="840" height="560" aria-label="Synthetic lighting fixture with filter card"></canvas>
-<nav><button id="feed">Enable headset camera</button><button id="enter">Test room camera</button><button id="align" disabled>Calibrate eyes</button><button id="reset">Reset alignment</button><select id="scene" aria-label="Desktop lighting fixture"><option>Bright</option><option>Dim</option><option>Textured</option></select><button id="mode">Tone · Paper</button></nav>
-<output id="report" aria-live="polite">Desktop fixture</output></main><script type="module" src="./probe.js?v=0.2.1"></script></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111614">
+  <title>Passthru Cards</title>
+  <link rel="stylesheet" href="./style.css?v=1.0.0">
+</head>
+<body>
+  <header class="masthead">
+    <a class="wordmark" href="./" aria-label="Passthru home"><span class="mark" aria-hidden="true"></span> PASSTHRU</a>
+    <div class="top-actions">
+      <span class="build">v1.0.0</span>
+      <button id="options" class="quiet" type="button" aria-controls="prefs" aria-expanded="false">Settings</button>
+      <button id="enter" class="primary" type="button" disabled>Enter mixed reality</button>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Filter cards</h1>
+      <p>Layer live effects over the world around you.</p>
+    </div>
+    <div class="workspace">
+      <div class="stage">
+        <div class="stage-head">
+          <span><i aria-hidden="true"></i> Desktop preview</span>
+          <label class="sr-only" for="scene">Preview lighting</label>
+          <select id="scene">
+            <option>Studio</option><option>Low light</option><option>Fine texture</option>
+          </select>
+        </div>
+        <div class="view">
+          <canvas width="840" height="550" aria-label="Filter card preview. Drag cards to move them." tabindex="0"></canvas>
+          <span class="stage-help">Drag cards to layer effects</span>
+        </div>
+        <div class="inspector" id="inspector">
+          <div class="inspector-title">
+            <span id="selected-id"></span>
+            <h2 id="selected-name"></h2>
+          </div>
+          <label class="variant">Variation<select id="variant"></select></label>
+          <div class="knobs">
+            <label><span id="label-a"></span><input id="setting-a" type="range" min="0" max="1" step=".01"></label>
+            <label><span id="label-b"></span><input id="setting-b" type="range" min="0" max="1" step=".01"></label>
+          </div>
+          <div class="inspector-actions">
+            <button type="button" class="quiet" id="restore">Reset</button>
+            <button type="button" class="quiet" id="remove">Return</button>
+          </div>
+        </div>
+        <div class="stage-foot">
+          <label for="active-card">In preview</label>
+          <select id="active-card" aria-label="Card in preview"></select>
+          <span id="count"></span>
+        </div>
+      </div>
+      <aside class="deck" aria-labelledby="deck-title">
+        <h2 id="deck-title">Deck</h2>
+        <div id="deck"></div>
+      </aside>
+    </div>
+    <footer>
+      <div class="xr-tools">
+        <button id="feed" type="button" class="quiet">Enable headset camera</button>
+        <button id="align" type="button" class="quiet" disabled>Calibrate eyes</button>
+        <button id="reset" type="button" class="quiet">Reset alignment</button>
+      </div>
+      <output id="report" aria-live="polite"></output>
+    </footer>
+  </main>
+  <dialog id="prefs">
+    <form method="dialog">
+      <div class="dialog-heading"><h2>Settings</h2><button class="quiet" aria-label="Close settings">✕</button></div>
+      <label>Volume <input type="range" id="volume" min="0" max="1" step=".01"></label>
+      <label>Vibration <input type="range" id="vibration" min="0" max="1" step=".01"></label>
+      <label><input id="mute" type="checkbox"> Mute audio</label>
+      <label><input id="reduced" type="checkbox"> Reduce motion</label>
+    </form>
+  </dialog>
+  <script type="module" src="./probe.js?v=1.0.0"></script>
+</body>
+</html>

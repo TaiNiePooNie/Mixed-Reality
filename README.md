@@ -1,23 +1,24 @@
-# PASSTHRU-001 // E-INK
+# Passthru Cards
 
-A controller-held WebXR camera probe for Meta Quest 3. The landing page uses synthetic lighting fixtures. The immersive card samples the camera texture supplied for each eye during that frame. Room images stay on the GPU. The controller trigger cycles tones.
+Twelve handheld filters for Meta Quest 3, with a desktop preview for layering effects and dialing in presets. [Open the app](https://tainiepoonie.github.io/Mixed-Reality/)
 
-The [Blender 5.3 export](assets/PASSTHRU-001.glb) contains the evaluated body, aperture, buttons, switch and markings. The app scales its 32 mm body to 20 cm and shades the aperture with the live E-INK effect.
+## In mixed reality
 
-## Quest check
+1. Open the app in Quest Browser. Select **Enable headset camera**, then **Enter mixed reality**. Allow the camera and immersive prompts. When the browser offers per-eye WebXR textures, the app uses those automatically.
+2. Point and squeeze the trigger, or point and pinch, to draw a card. Draw more copies from the deck whenever you want. Click a thumbstick to reopen the deck with controllers. With hands, hold a pinch aimed into empty space.
+3. Point at a loose card and squeeze the grip to catch it from a distance. Grip near a card to pick it up or take it from the other hand. Release while moving to throw. With bare hands, pinch to grab, transfer or catch. Let go to throw.
+4. Tap the trigger while holding a card to change its variation. Hold the trigger to open or close its settings. With hands, use your free hand to pinch the button on the face of the card. Point into the settings panel to adjust or reset that copy. Bring two cards into overlap to layer their effects.
 
-1. Open the HTTPS project page in Quest Browser. Select **Enable headset camera**, then **Test room camera**. A shared environment feed can prove live filtering but leaves per-eye registration open. In the XR prompt, allow immersive mode and any camera permission offered. An open frame shows ordinary passthrough when per-eye pixels are unavailable. Exit XR to read the diagnostic.
-2. Hold one tracked controller upright. Wave your free hand across the card edge. Check each eye separately, then turn your head and move the card aside. Look for an aligned moving hand through the filter and ordinary passthrough outside. Press the trigger to compare tones.
-3. Exit immersive mode. Record the per-eye texture sizes or error, the browser and headset OS versions, and any offset, lag, missing eye or residual filtering. Texture availability alone leaves the alignment check open.
+Use **Settings** for mute, volume, vibration and reduced motion. **Return loose cards** clears the scene of released cards. A card's settings can return that card to the deck.
 
-## Eye calibration
+## Eye alignment
 
-Enable the headset camera, select **Calibrate eyes**, and hold a controller edge across the crosshair. The target stays 55 cm in front of the initial headset pose. The clear half shows passthrough and the other half shows camera video. Follow the eye prompts. If the image moves in the opposite direction when you turn or tilt your head, click the other thumbstick to cycle camera orientation until both halves move together. Nudge the stick until the edge meets across the split, then squeeze a trigger. After both eyes, turn and tilt your head slowly, then bring the controller closer to check for parallax. Squeeze again to save. Exiting early discards the attempt.
+Select **Calibrate eyes**. Close the eye named in the prompt and line up an edge across the clear and video halves. Move the thumbstick to translate the image, click it to change orientation, or hold grip and move it up or down for zoom. Align two landmarks at the same distance before saving each eye with the trigger. Then turn, tilt, and check a closer distance before saving. Calibration stays in the browser. **Reset alignment** restores the original settings.
 
-The headset browser stores the image orientation and offset for each eye and the head and controller poses at confirmation locally. Normal card use applies those settings to camera sampling. **Reset alignment** clears the saved calibration. The panel identifies a shared camera feed or per-view WebXR textures. The offsets correct translation at a working distance; depth-dependent parallax and foreground occlusion remain open.
+A shared video feed can still show parallax up close. Tracked hand and controller shapes, detected room planes, and live depth data where the browser provides it let real foreground objects cover the virtual cards. Floor and tabletop placement depend on the scene information available to the session. The fallback floor is estimated when the browser supplies neither floor tracking nor a suitable plane.
 
-## Desktop comparison
+## Desktop preview
 
-Serve this directory with a static HTTP server. Compare Bright, Dim and Textured using the tone button. The neutral paper default lifts dim detail. Inverse flips those levels. Shadow and highlight isolate the two ramp ranges recovered from the Blender file. These isolated ramps approximate parts of its compositor graph.
+Draw cards from the deck, drag them into overlap, and use the inspector to adjust each copy. The lighting menu switches among the synthetic studio, low light, and fine texture fixtures. Node dependencies are unnecessary. Serve the repository over HTTP for local preview, or use GitHub Pages for HTTPS headset access.
 
-[Blender saved view](reference/blender-preview.png) · [Default across fixtures](reference/desktop-comparison.png) · [Phase record](PLAN.md)
+The original card body's 32 mm width and 3.2 mm thickness are preserved in the [Blender geometry](assets/PASSTHRU-001.glb). The app scales it to 20 cm for play. Thermal vision, night vision, and X-ray effects use visible-light imagery. [Project plan and test status](PLAN.md)
