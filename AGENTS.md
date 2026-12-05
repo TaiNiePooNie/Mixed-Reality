@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Feasibility is blocked on Quest 3 camera access in Browser 158. Test the v0.1.2 device selection fallback and resume the live filter check when the browser can supply outward-facing camera frames. Phase 2 reference parity also remains open.
+Live filtering and trigger cycling work in the Quest 3 headset test. The next optics checks are per-eye alignment and foreground occlusion. A room reconstruction is a proposed direction.
 
 ## Working agreements
 
