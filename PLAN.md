@@ -16,6 +16,13 @@ Deliver a static WebXR app for GitHub Pages, tested in Meta Quest Browser on Que
 | Finish and release | 7 · Interaction polish and budgets | Tune inventory draw, magnetic catch and variant transitions in headset. Keep the active aperture clear during configuration. Profile representative single cards, dense overlaps and repeated draw/remove cycles. Share resources and cull offscreen work. Record card counts, peak memory behavior and frame timing against the selected refresh interval. |
 | Finish and release | 8 · Pages acceptance | Verify asset paths under the repository subpath, fresh launch, permission recovery, session exit/re-entry and the full draw–configure–stack–throw–retrieve loop on Quest 3. Record the tested URL, revision, headset/browser versions, frame measurements and remaining limitations. |
 
+## Interaction feedback
+
+- **Phase 3 · Draw and catch.** On the first draw, show a dismissible pinch or trigger hint beside the inventory slot. Highlight the bevel of the card targeted for magnetic grab. Give the draw a short paper shuffle, then play a dry snap at the hand when the catch completes. Pulse the receiving controller once on catch or handoff when vibration is available.
+- **Phase 4 · Cycle and configure.** A tap produces one quiet tick and updates the variant label. During a hold, fill a small ring around the button. Confirm the panel toggle with a distinct click and pulse. Releasing early or losing tracking clears the ring. Keep the label and panel state readable with sound muted and during bare-hand use.
+- **Phase 7 · Tune and stress-test.** Localize landing sounds at the point of impact and scale their volume with impact speed. Drop a handful of cards together and verify that resting contacts stay quiet, simultaneous sounds stay bounded and frame timing holds. Provide volume, mute, vibration intensity down to zero and reduced motion in inventory settings.
+- **Phase 8 · First-use acceptance.** Start fresh on Quest 3, draw a card, find both button actions, layer a second card and retrieve a throw using the in-app cues alone. Repeat with bare hands, muted audio and reduced motion. Verify each catch, handoff and button action gives one confirmation, and only the intended controller vibrates.
+
 ## Preset catalog
 
 Print the exact ID and name on each card. Use a distinct bevel palette and a scrubbed, flaking painted finish around a clear aperture. The following art directions and controls are starting points for headset tuning. Each preset ships with several selectable variations and a usable default.
@@ -41,6 +48,6 @@ Thermal, night vision and X-ray appearances derive from visible camera imagery. 
 
 | Phase | Result | Next |
 |---|---|---|
-| 0 | Workflow and plan reviewed against all twelve requested cards, interaction rules, visual direction and Quest 3 acceptance criteria. | Phase 1 in the first implementation session. |
+| 0 | Workflow and plan reviewed against all twelve requested cards, interaction rules, audio and haptic cues, first-use guidance, visual direction and Quest 3 acceptance criteria. | Phase 1 in the first implementation session. |
 
 Reference intake: the Blender attachment is present. Blender 4.3.2 reported an incomplete header on open. Phase 2 starts by checking file format and reader compatibility before matching the E-INK variations.
