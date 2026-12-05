@@ -1,0 +1,144 @@
+const canvas = document.querySelector('canvas');
+const report = document.querySelector('#report');
+const enter = document.querySelector('#enter');
+const scene = document.querySelector('#scene');
+const mode = document.querySelector('#mode');
+const gl = canvas.getContext('webgl2', {alpha:true, antialias:true});
+const identity = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+let variant = 0;
+let lastReport = '';
+
+function shader(type, source) {
+  const part = gl.createShader(type);
+  gl.shaderSource(part, source);
+  gl.compileShader(part);
+  if (!gl.getShaderParameter(part, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(part));
+  return part;
+}
+
+function renderer() {
+  const program = gl.createProgram();
+  gl.attachShader(program, shader(gl.VERTEX_SHADER, `#version 300 es
+    uniform mat4 projection, view, model;
+    uniform vec2 size;
+    out vec2 local;
+    void main(){
+      local=vec2(gl_VertexID & 1, gl_VertexID >> 1);
+      gl_Position=projection*view*model*vec4((local-.5)*size,0.,1.);
+    }`));
+  gl.attachShader(program, shader(gl.FRAGMENT_SHADER, `#version 300 es
+    precision highp float;
+    uniform sampler2D cameraTex;
+    uniform vec4 viewport;
+    uniform int live, background, fixture, tone;
+    in vec2 local;
+    out vec4 color;
+    vec3 sampleFixture(vec2 uv){
+      float bars=.5+.5*sin(uv.x*50.+uv.y*8.);
+      vec3 c=mix(vec3(.09,.20,.18),vec3(.88,.77,.48),uv.x*.55+bars*.45);
+      if(fixture==0) c=.38+.62*c;
+      if(fixture==1) c=.05+.45*c;
+      if(fixture==2) c*=.64+.36*step(.5,fract(uv.y*72.));
+      return c;
+    }
+    void main(){
+      vec2 uv=(gl_FragCoord.xy-viewport.xy)/viewport.zw;
+      vec3 source=live==1?texture(cameraTex,uv).rgb:sampleFixture(uv);
+      if(background==1){color=vec4(source,1.);return;}
+      vec2 edge=min(local,1.-local);
+      if(min(edge.x,edge.y)<.04){color=vec4(.48,.49,.48,1.);return;}
+      float l=dot(source,vec3(.2126,.7152,.0722));
+      float ink=floor(clamp(l,0.,.9999)*5.)/4.;
+      color=vec4(vec3(.08+.85*ink),1.);
+    }`));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const u = name => gl.getUniformLocation(program,name);
+  const loc = Object.fromEntries('projection view model size viewport live background fixture tone'.split(' ').map(k=>[k,u(k)]));
+  return function draw(projection, view, model, size, vp, live, background=false) {
+    gl.viewport(...vp);
+    for(const [key,value] of Object.entries({projection,view,model})) gl.uniformMatrix4fv(loc[key],false,value);
+    gl.uniform2fv(loc.size,size);
+    gl.uniform4fv(loc.viewport,vp);
+    for(const [key,value] of Object.entries({live,background,fixture:scene.selectedIndex,tone:variant})) gl.uniform1i(loc[key],Number(value));
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  };
+}
+
+let draw;
+function preview(){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  const vp=[0,0,canvas.width,canvas.height];
+  draw(identity,identity,identity,[2,2],vp,false,true);
+  draw(identity,identity,identity,[.9,1.35],vp,false);
+}
+function status(message){
+  if(message!==lastReport){lastReport=message;report.textContent=message;}
+}
+
+async function start(){
+  enter.disabled=true;
+  let session;
+  let result='Waiting for camera frames.';
+  try {
+    session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['camera-access']});
+    session.addEventListener('end',()=>{
+      enter.disabled=false;
+      preview();
+      status(result+'\n'+navigator.userAgent);
+    },{once:true});
+    await gl.makeXRCompatible();
+    const layer=new XRWebGLLayer(session,gl,{alpha:true});
+    session.updateRenderState({baseLayer:layer});
+    const space=await session.requestReferenceSpace('local');
+    const binding=new XRWebGLBinding(session,gl);
+    session.addEventListener('select',()=>{variant=(variant+1)%3;});
+    function render(time,frame){
+      try{
+        const pose=frame.getViewerPose(space);
+        gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);
+        gl.clearColor(0,0,0,0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        if(pose){
+          const controller=Array.from(session.inputSources).find(s=>s.gripSpace);
+          const grip=controller && frame.getPose(controller.gripSpace,space);
+          const model=grip && new Float32Array(grip.transform.matrix);
+          const eyes=[];
+          if(model) for(let row=0;row<3;row++) model[12+row]+=.09*model[4+row]-.07*model[8+row];
+          for(const eye of pose.views){
+            const camera=eye.camera;
+            const texture=camera && binding.getCameraImage(camera);
+            eyes.push(eye.eye+' '+(texture?camera.width+'×'+camera.height:'no camera texture'));
+            if(!texture || !model) continue;
+            const v=layer.getViewport(eye);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D,texture);
+            draw(eye.projectionMatrix,eye.transform.inverse.matrix,model,[.20,.20],[v.x,v.y,v.width,v.height],true);
+          }
+          result=eyes.join(' · ')+(grip?' · grip tracked':' · waiting for controller grip');
+          status(result);
+        }
+        session.requestAnimationFrame(render);
+      }catch(error){result=error.name+' · '+error.message;session.end();}
+    }
+    session.requestAnimationFrame(render);
+  }catch(error){
+    result=error.name+' · '+error.message;
+    if(session) await session.end();
+    status(result+'\n'+navigator.userAgent);
+    enter.disabled=false;
+  }
+}
+try{
+  if(!gl) throw Error('WebGL 2 unavailable');
+  draw=renderer();
+  preview();
+  scene.onchange=preview;
+  mode.onclick=()=>{variant=(variant+1)%3;preview();};
+  enter.onclick=start;
+  if(!navigator.xr || !(await navigator.xr.isSessionSupported('immersive-ar'))){
+    enter.disabled=true;
+    status('Desktop fixture · immersive AR unavailable here');
+  }
+}catch(error){status(error.message);enter.disabled=true;}

@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Phase 0 covers the project brief and delivery plan. Implementation starts in a separately authorized session. The first technical question is whether a GitHub Pages WebXR app in Meta Quest Browser on Quest 3 can sample a live, correctly aligned room image behind a moving card. That result governs the rest of the build.
+The Phase 1 probe is ready for a Quest 3 run. Desktop fixture masking is verified. Phase 2 now focuses on recovering the Blender reference and matching the E-INK card.
 
 ## Working agreements
 
