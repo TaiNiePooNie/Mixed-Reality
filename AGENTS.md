@@ -2,7 +2,7 @@
 
 ## Current focus
 
-The Phase 1 probe is ready for a Quest 3 run. Desktop fixture masking is verified. Phase 2 now focuses on recovering the Blender reference and matching the E-INK card.
+The feasibility prototype is ready for Quest 3. The remaining gates are a real moving-object stereo check and a rendered comparison with the Blender 5.3 reference. See the phase record before proceeding to inventory work.
 
 ## Working agreements
 

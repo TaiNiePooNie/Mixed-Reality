@@ -1,3 +1,4 @@
+import {makeFrame} from './frame.js';
 const canvas = document.querySelector('canvas');
 const report = document.querySelector('#report');
 const enter = document.querySelector('#enter');
@@ -28,7 +29,7 @@ function renderer() {
     }`));
   gl.attachShader(program, shader(gl.FRAGMENT_SHADER, `#version 300 es
     precision highp float;
-    uniform sampler2D cameraTex;
+    uniform sampler2D cameraTex, faceTex;
     uniform vec4 viewport;
     uniform int live, background, fixture, tone;
     in vec2 local;
@@ -45,15 +46,24 @@ function renderer() {
       vec2 uv=(gl_FragCoord.xy-viewport.xy)/viewport.zw;
       vec3 source=live==1?texture(cameraTex,uv).rgb:sampleFixture(uv);
       if(background==1){color=vec4(source,1.);return;}
-      vec2 edge=min(local,1.-local);
-      if(min(edge.x,edge.y)<.04){color=vec4(.48,.49,.48,1.);return;}
-      float l=dot(source,vec3(.2126,.7152,.0722));
-      float ink=floor(clamp(l,0.,.9999)*5.)/4.;
+      vec4 face=texture(faceTex,vec2(local.x,1.-local.y));
+      vec2 corner=max(abs(local-.5)-.463,0.);
+      if(length(corner)>.037) discard;
+      if(face.a>.5){color=vec4(face.rgb,1.);return;}
+      float luminance=clamp(dot(source,vec3(.2126,.7152,.0722)),0.,1.);
+      float l=sqrt(luminance);
+      float ink=floor(min(l,.9999)*6.)/5.;
+      if(tone==1) ink=1.-ink;
+      // Endpoints recovered from both ColorBand blocks in E-Ink_Manual.
+      if(tone==2) ink=1.-clamp(luminance/.287009,0.,1.);
+      if(tone==3) ink=clamp((luminance-.637463)/(.957704-.637463),0.,1.);
       color=vec4(vec3(.08+.85*ink),1.);
     }`));
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
+  makeFrame(gl);
+  gl.uniform1i(gl.getUniformLocation(program,"faceTex"),1);
   const u = name => gl.getUniformLocation(program,name);
   const loc = Object.fromEntries('projection view model size viewport live background fixture tone'.split(' ').map(k=>[k,u(k)]));
   return function draw(projection, view, model, size, vp, live, background=false) {
@@ -67,6 +77,10 @@ function renderer() {
 }
 
 let draw;
+function cycle(){
+  variant=(variant+1)%4;
+  mode.textContent=["Tone · Paper","Tone · Inverse","Tone · Shadow ramp","Tone · Highlight ramp"][variant];
+}
 function preview(){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   const vp=[0,0,canvas.width,canvas.height];
@@ -93,7 +107,7 @@ async function start(){
     session.updateRenderState({baseLayer:layer});
     const space=await session.requestReferenceSpace('local');
     const binding=new XRWebGLBinding(session,gl);
-    session.addEventListener('select',()=>{variant=(variant+1)%3;});
+    session.addEventListener('select',cycle);
     function render(time,frame){
       try{
         const pose=frame.getViewerPose(space);
@@ -135,7 +149,7 @@ try{
   draw=renderer();
   preview();
   scene.onchange=preview;
-  mode.onclick=()=>{variant=(variant+1)%3;preview();};
+  mode.onclick=()=>{cycle();preview();};
   enter.onclick=start;
   if(!navigator.xr || !(await navigator.xr.isSessionSupported('immersive-ar'))){
     enter.disabled=true;
