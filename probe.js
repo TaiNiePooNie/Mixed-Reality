@@ -1,4 +1,5 @@
-import {makeFrame} from './frame.js?v=0.1.1';
+import {makeFrame} from './frame.js?v=0.1.2';
+import {openRoomCamera} from './camera.mjs?v=0.1.2';
 const canvas = document.querySelector('canvas');
 const report = document.querySelector('#report');
 const enter = document.querySelector('#enter');
@@ -113,7 +114,7 @@ feed.onclick=async()=>{
   const enterDisabled=enter.disabled;
   enter.disabled=true;
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:'environment'}},audio:false});
+    stream=await openRoomCamera(navigator.mediaDevices);
     video.srcObject=stream;
     await video.play();
     feed.textContent='Stop headset camera';

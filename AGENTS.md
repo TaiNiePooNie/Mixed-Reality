@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Feasibility is blocked on Quest 3 camera access in Browser 158. Resume the live filter check when the browser can supply outward-facing camera frames. Phase 2 reference parity also remains open.
+Feasibility is blocked on Quest 3 camera access in Browser 158. Test the v0.1.2 device selection fallback and resume the live filter check when the browser can supply outward-facing camera frames. Phase 2 reference parity also remains open.
 
 ## Working agreements
 
