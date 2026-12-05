@@ -50,6 +50,7 @@ function renderer() {
       vec2 corner=max(abs(local-.5)-.463,0.);
       if(length(corner)>.037) discard;
       if(face.a>.5){color=vec4(face.rgb,1.);return;}
+      if(live==2) discard;
       float luminance=clamp(dot(source,vec3(.2126,.7152,.0722)),0.,1.);
       float l=sqrt(luminance);
       float ink=floor(min(l,.9999)*6.)/5.;
@@ -96,7 +97,7 @@ async function start(){
   let session;
   let result='Waiting for camera frames.';
   try {
-    session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['camera-access']});
+    session=await navigator.xr.requestSession('immersive-ar',{optionalFeatures:['camera-access']});
     session.addEventListener('end',()=>{
       enter.disabled=false;
       preview();
@@ -106,7 +107,10 @@ async function start(){
     const layer=new XRWebGLLayer(session,gl,{alpha:true});
     session.updateRenderState({baseLayer:layer});
     const space=await session.requestReferenceSpace('local');
-    const binding=new XRWebGLBinding(session,gl);
+    const cameraGranted=session.enabledFeatures?.includes('camera-access');
+    const canSample=cameraGranted!==false && typeof globalThis.XRWebGLBinding?.prototype.getCameraImage==='function';
+    const binding=canSample ? new XRWebGLBinding(session,gl) : null;
+    result='Immersive AR started · waiting for a tracked view';
     session.addEventListener('select',cycle);
     function render(time,frame){
       try{
@@ -121,16 +125,16 @@ async function start(){
           const eyes=[];
           if(model) for(let row=0;row<3;row++) model[12+row]+=.09*model[4+row]-.07*model[8+row];
           for(const eye of pose.views){
-            const camera=eye.camera;
+            const camera=binding && eye.camera;
             const texture=camera && binding.getCameraImage(camera);
             eyes.push(eye.eye+' '+(texture?camera.width+'×'+camera.height:'no camera texture'));
-            if(!texture || !model) continue;
+            if(!model) continue;
             const v=layer.getViewport(eye);
             gl.activeTexture(gl.TEXTURE0);
-            gl.bindTexture(gl.TEXTURE_2D,texture);
-            draw(eye.projectionMatrix,eye.transform.inverse.matrix,model,[.20,.20],[v.x,v.y,v.width,v.height],true);
+            gl.bindTexture(gl.TEXTURE_2D,texture || null);
+            draw(eye.projectionMatrix,eye.transform.inverse.matrix,model,[.20,.20],[v.x,v.y,v.width,v.height],texture ? 1 : 2);
           }
-          result=eyes.join(' · ')+(grip?' · grip tracked':' · waiting for controller grip');
+          result='Immersive AR started · '+(cameraGranted===false?'camera-access not granted · ':'')+eyes.join(' · ')+(grip?' · grip tracked':' · waiting for controller grip');
           status(result);
         }
         session.requestAnimationFrame(render);

@@ -4,7 +4,7 @@ A controller-held WebXR camera probe for Meta Quest 3. The landing page uses syn
 
 ## Quest check
 
-1. Open the HTTPS project page in Quest Browser. Select **Start camera probe**, deny the camera request, and note the reported error. Reset the site permission if needed, retry and allow access.
+1. Open the HTTPS project page in Quest Browser. Select **Test room camera**, allow immersive mode and any camera permission offered. An open frame shows ordinary passthrough when per-eye pixels are unavailable. Exit XR to read the diagnostic.
 2. Hold one tracked controller upright. Wave your free hand across the card edge. Check each eye separately, then turn your head and move the card aside. Look for an aligned moving hand through the filter and ordinary passthrough outside. Press the trigger to compare tones.
 3. Exit immersive mode. Record the per-eye texture sizes or error, the browser and headset OS versions, and any offset, lag, missing eye or residual filtering. Texture availability alone leaves the alignment check open.
 

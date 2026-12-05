@@ -2,7 +2,7 @@
 
 ## Current focus
 
-The feasibility prototype is ready for Quest 3. The remaining gates are a real moving-object stereo check and a rendered comparison with the Blender 5.3 reference. See the phase record before proceeding to inventory work.
+The first Quest 3 test reported an unsupported session configuration. The revised probe checks immersive AR with optional camera access. The remaining gates are a real moving-object stereo check and a rendered comparison with the Blender 5.3 reference. See the phase record before proceeding to inventory work.
 
 ## Working agreements
 
