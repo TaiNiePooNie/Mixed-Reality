@@ -1,4 +1,4 @@
-import {makeFrame} from './frame.js?v=0.1.0';
+import {makeFrame} from './frame.js?v=0.1.1';
 const canvas = document.querySelector('canvas');
 const report = document.querySelector('#report');
 const enter = document.querySelector('#enter');
@@ -92,6 +92,57 @@ function status(message){
   if(message!==lastReport){lastReport=message;report.textContent=message;}
 }
 
+const feed=document.querySelector('#feed');
+const video=document.createElement('video');
+video.muted=true;
+video.playsInline=true;
+let stream=null;
+let videoTexture=null;
+let uploadedTime=-1;
+function stopFeed(){
+  stream?.getTracks().forEach(track=>track.stop());
+  stream=null;
+  video.srcObject=null;
+  uploadedTime=-1;
+  feed.textContent='Enable headset camera';
+}
+window.addEventListener('pagehide',stopFeed);
+feed.onclick=async()=>{
+  if(stream){stopFeed();status('Headset camera stopped');return;}
+  feed.disabled=true;
+  const enterDisabled=enter.disabled;
+  enter.disabled=true;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:'environment'}},audio:false});
+    video.srcObject=stream;
+    await video.play();
+    feed.textContent='Stop headset camera';
+    status('Environment camera enabled · select Test room camera');
+  }catch(error){
+    stopFeed();
+    status('Environment camera · '+error.name+' · '+error.message);
+  }finally{feed.disabled=false;enter.disabled=enterDisabled;}
+};
+function mediaTexture(){
+  if(!stream?.active || video.readyState<2) return null;
+  gl.activeTexture(gl.TEXTURE0);
+  if(!videoTexture){
+    videoTexture=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,videoTexture);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  }
+  if(uploadedTime!==video.currentTime){
+    gl.bindTexture(gl.TEXTURE_2D,videoTexture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,video);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+    uploadedTime=video.currentTime;
+  }
+  return videoTexture;
+}
+
 async function start(){
   enter.disabled=true;
   let session;
@@ -100,6 +151,7 @@ async function start(){
     session=await navigator.xr.requestSession('immersive-ar',{optionalFeatures:['camera-access']});
     session.addEventListener('end',()=>{
       enter.disabled=false;
+      stopFeed();
       preview();
       status(result+'\n'+navigator.userAgent);
     },{once:true});
@@ -112,6 +164,7 @@ async function start(){
     const binding=canSample ? new XRWebGLBinding(session,gl) : null;
     result='Immersive AR started · waiting for a tracked view';
     session.addEventListener('select',cycle);
+    let sawGrip=false;
     function render(time,frame){
       try{
         const pose=frame.getViewerPose(space);
@@ -122,19 +175,21 @@ async function start(){
           const controller=Array.from(session.inputSources).find(s=>s.gripSpace);
           const grip=controller && frame.getPose(controller.gripSpace,space);
           const model=grip && new Float32Array(grip.transform.matrix);
+          sawGrip ||= Boolean(grip);
           const eyes=[];
           if(model) for(let row=0;row<3;row++) model[12+row]+=.09*model[4+row]-.07*model[8+row];
           for(const eye of pose.views){
             const camera=binding && eye.camera;
-            const texture=camera && binding.getCameraImage(camera);
-            eyes.push(eye.eye+' '+(texture?camera.width+'×'+camera.height:'no camera texture'));
+            const raw=camera && binding.getCameraImage(camera);
+            const texture=raw || mediaTexture();
+            eyes.push(eye.eye+' '+(raw?camera.width+'×'+camera.height:texture?'shared environment video':'no camera texture'));
             if(!model) continue;
             const v=layer.getViewport(eye);
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D,texture || null);
             draw(eye.projectionMatrix,eye.transform.inverse.matrix,model,[.20,.20],[v.x,v.y,v.width,v.height],texture ? 1 : 2);
           }
-          result='Immersive AR started · '+(cameraGranted===false?'camera-access not granted · ':'')+eyes.join(' · ')+(grip?' · grip tracked':' · waiting for controller grip');
+          result='Immersive AR started · '+(cameraGranted===false?'camera-access not granted · ':'')+eyes.join(' · ')+(sawGrip?' · grip observed':' · waiting for controller grip');
           status(result);
         }
         session.requestAnimationFrame(render);
@@ -143,6 +198,7 @@ async function start(){
     session.requestAnimationFrame(render);
   }catch(error){
     result=error.name+' · '+error.message;
+    stopFeed();
     if(session) await session.end();
     status(result+'\n'+navigator.userAgent);
     enter.disabled=false;

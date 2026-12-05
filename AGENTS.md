@@ -2,7 +2,7 @@
 
 ## Current focus
 
-The first Quest 3 test reported an unsupported session configuration. The revised probe checks immersive AR with optional camera access. The remaining gates are a real moving-object stereo check and a rendered comparison with the Blender 5.3 reference. See the phase record before proceeding to inventory work.
+Quest 3 rendered the frame without per-eye camera textures. Test the environment camera feed in v0.1.1 before continuing stereo alignment work.
 
 ## Working agreements
 
