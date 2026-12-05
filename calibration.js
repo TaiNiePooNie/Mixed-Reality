@@ -1,23 +1,41 @@
 const key = 'passthru.eye-calibration.1';
 const limit = 0.25;
-export const neutral = () => ({left:[0,0], right:[0,0]});
+// Map display displacement back into the camera texture, around its center.
+export const cameraOrientations = [
+  {label:'Normal', matrix:[1,0,0,1]},
+  {label:'Mirror left/right', matrix:[-1,0,0,1]},
+  {label:'Flip up/down', matrix:[1,0,0,-1]},
+  {label:'Rotate 180°', matrix:[-1,0,0,-1]},
+  {label:'Rotate right', matrix:[0,1,-1,0]},
+  {label:'Rotate left', matrix:[0,-1,1,0]},
+  {label:'Swap axes', matrix:[0,1,1,0]},
+  {label:'Swap and flip axes', matrix:[0,-1,-1,0]},
+];
+export const neutral = () => ({offsets:{left:[0,0],right:[0,0]}, orientations:{left:0,right:0}});
 
 export function readCalibration() {
   try {
     const data = JSON.parse(localStorage.getItem(key));
+    const profile = neutral();
     for (const eye of ['left','right']) {
       const pair = data.offsets[eye];
       if (!Array.isArray(pair) || pair.length !== 2 ||
           !pair.every(n => Number.isFinite(n) && Math.abs(n) <= limit)) return neutral();
+      profile.offsets[eye] = pair;
+      const orientation = data.orientations?.[eye];
+      if (Number.isInteger(orientation) && cameraOrientations[orientation]) {
+        profile.orientations[eye] = orientation;
+      }
     }
-    return data.offsets;
+    return profile;
   } catch { return neutral(); }
 }
 export function clearCalibration() { localStorage.removeItem(key); }
 
 export class Alignment {
-  constructor(offsets) {
-    this.offsets = structuredClone(offsets);
+  constructor(profile) {
+    this.profile = structuredClone(profile);
+    this.clicked = false;
     this.stage = 0;
     this.samples = [];
     this.ready = false;
@@ -27,13 +45,22 @@ export class Alignment {
   update(time, sources) {
     const dt = Math.min(.05, (time - (this.lastTime ?? time)) / 1000);
     this.lastTime = time;
+    // In xr-standard, button 3 is the thumbstick click.
+    const clicked = Array.from(sources).some(source =>
+      source.gamepad?.mapping === 'xr-standard' && source.gamepad.buttons[3]?.pressed);
+    const pressed = clicked && !this.clicked;
+    this.clicked = clicked;
     if (!this.eye || !this.ready) return;
+    if (pressed) {
+      this.profile.orientations[this.eye] =
+        (this.profile.orientations[this.eye] + 1) % cameraOrientations.length;
+    }
     for (const source of sources) {
       const axes = source.gamepad?.axes;
       if (!axes || axes.length < 2) continue;
       const [x,y] = axes.slice(-2);
       if (Math.max(Math.abs(x),Math.abs(y)) < .16) continue;
-      const pair = this.offsets[this.eye];
+      const pair = this.profile.offsets[this.eye];
       for (const [i,delta] of [x,-y].entries()) {
         pair[i] = Math.max(-limit,Math.min(limit,pair[i]+delta*dt*.09));
       }
@@ -57,7 +84,7 @@ export class Alignment {
     this.ready = false;
     if (this.stage < 3) return false;
     try {
-      localStorage.setItem(key,JSON.stringify({offsets:this.offsets,samples:this.samples}));
+      localStorage.setItem(key,JSON.stringify({...this.profile,samples:this.samples}));
       this.persisted = true;
     } catch { this.persisted = false; }
     return true;
@@ -67,24 +94,25 @@ export class Alignment {
 // A world-space instruction panel works without WebXR DOM overlay support.
 export function instructionTexture(gl, session) {
   const panel = document.createElement('canvas');
-  panel.width=1024; panel.height=196;
+  panel.width=1024; panel.height=244;
   const ctx=panel.getContext('2d');
   const texture=gl.createTexture();
   session.addEventListener('end',()=>gl.deleteTexture(texture),{once:true});
   let previous='';
-  return (stage,source,ready) => {
-    const id=[stage,source,ready].join('|');
+  return (stage,source,ready,orientation) => {
+    const id=[stage,source,ready,orientation].join('|');
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D,texture);
     if (id !== previous) {
       previous=id;
-      ctx.fillStyle='#19201f'; ctx.fillRect(0,0,1024,196);
+      ctx.fillStyle='#19201f'; ctx.fillRect(0,0,1024,244);
       ctx.fillStyle='#ffffff'; ctx.font='bold 43px sans-serif';
       ctx.fillText(['Close your right eye','Close your left eye','Open both eyes'][stage],24,55);
       ctx.font='31px sans-serif';
-      ctx.fillText(ready ? (stage===2?'Move controller closer. Check the edge.':'Align a controller edge across the crosshair.'):'Waiting for camera and stereo views',24,108);
+      ctx.fillText(ready ? (stage===2?'Turn and tilt slowly, then check closer.':'Align a controller edge across the crosshair.'):'Waiting for camera and stereo views',24,108);
       ctx.fillStyle='#c2d8ca'; ctx.font='26px sans-serif';
-      ctx.fillText((stage===2?'Trigger to finish':'Other stick to align · trigger to confirm')+'   /   '+source,24,164);
+      ctx.fillText((stage===2?'Trigger to save':'Move stick to align · click to change orientation')+'   /   '+source,24,164);
+      if (stage<2) ctx.fillText(orientation+'  ·  Trigger to confirm',24,212);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,panel);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
     }

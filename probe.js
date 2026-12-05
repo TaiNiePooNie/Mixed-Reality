@@ -1,6 +1,6 @@
-import {Alignment, neutral, readCalibration, clearCalibration, instructionTexture} from './calibration.js?v=0.2.0';
-import {loadCard} from './card.js?v=0.2.0';
-import {openRoomCamera} from './camera.mjs?v=0.2.0';
+import {Alignment, cameraOrientations, neutral, readCalibration, clearCalibration, instructionTexture} from './calibration.js?v=0.2.1';
+import {loadCard} from './card.js?v=0.2.1';
+import {openRoomCamera} from './camera.mjs?v=0.2.1';
 const canvas = document.querySelector('canvas');
 const report = document.querySelector('#report');
 const enter = document.querySelector('#enter');
@@ -8,10 +8,10 @@ const scene = document.querySelector('#scene');
 const mode = document.querySelector('#mode');
 const gl = canvas.getContext('webgl2', {alpha:true, antialias:true});
 const identity = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
-let offsets=readCalibration();
+let calibration=readCalibration();
 const align=document.querySelector('#align');
 document.querySelector('#reset').onclick=()=>{
-  offsets=neutral();
+  calibration=neutral();
   try { clearCalibration(); status('Alignment reset'); }
   catch { status('Alignment reset for this page'); }
 };
@@ -49,6 +49,7 @@ async function renderer() {
     precision highp int;
     uniform sampler2D cameraTex, instructions;
     uniform vec2 shift;
+    uniform mat2 cameraOrientation;
     uniform int split;
     in vec2 facePosition;
     uniform vec4 viewport;
@@ -68,7 +69,7 @@ async function renderer() {
     void main(){
       vec2 uv=(gl_FragCoord.xy-viewport.xy)/viewport.zw;
       if(background==2){color=texture(instructions,vec2(facePosition.x,1.-facePosition.y));return;}
-      vec2 cameraUV=uv-shift;
+      vec2 cameraUV=vec2(.5)+cameraOrientation*(uv-shift-vec2(.5));
       vec3 source=live==1?texture(cameraTex,clamp(cameraUV,0.,1.)).rgb:sampleFixture(uv);
       if(background==1){color=vec4(source,1.);return;}
       if(aperture==0){
@@ -100,9 +101,10 @@ async function renderer() {
   const parts=await loadCard(gl);
   gl.uniform1i(gl.getUniformLocation(program,"instructions"),1);
   const u = name => gl.getUniformLocation(program,name);
-  const loc = Object.fromEntries('projection view model size viewport live background fixture tone baseColor aperture shift split'.split(' ').map(k=>[k,u(k)]));
-  return function draw(projection, view, model, size, vp, live, background=false, shift=[0,0], split=false) {
+  const loc = Object.fromEntries('projection view model size viewport live background fixture tone baseColor aperture shift split cameraOrientation'.split(' ').map(k=>[k,u(k)]));
+  return function draw(projection, view, model, size, vp, live, background=false, shift=[0,0], split=false, orientation=0) {
     gl.uniform2fv(loc.shift,shift);
+    gl.uniformMatrix2fv(loc.cameraOrientation,false,cameraOrientations[orientation].matrix);
     gl.uniform1i(loc.split,Number(split));
     gl.viewport(...vp);
     for(const [key,value] of Object.entries({projection,view,model})) gl.uniformMatrix4fv(loc[key],false,value);
@@ -198,7 +200,7 @@ function mediaTexture(){
 }
 
 async function start(calibrate=false){
-  const alignment=calibrate ? new Alignment(offsets) : null;
+  const alignment=calibrate ? new Alignment(calibration) : null;
   align.disabled=true;
   enter.disabled=true;
   let session;
@@ -227,7 +229,7 @@ async function start(calibrate=false){
     session.addEventListener('select',event=>{
       if(!alignment){cycle();return;}
       if(alignment.confirm(event,space,viewerSpace)){
-        offsets=alignment.offsets;
+        calibration=alignment.profile;
         finished=true;
         result=alignment.persisted?'Eye alignment saved':'Eye alignment applied for this page';
         session.end();
@@ -253,7 +255,6 @@ async function start(calibrate=false){
             anchor=new Float32Array(pose.transform.matrix);
             for(let i=0;i<3;i++) anchor[12+i]-=.55*anchor[8+i];
           }
-          if(alignment) alignment.update(time,session.inputSources);
           const target=anchor || model;
           const images=pose.views.map(eye=>{
             const camera=binding && eye.camera;
@@ -265,7 +266,9 @@ async function start(calibrate=false){
           if(alignment){
             alignment.ready=['left','right'].every(side=>images.some(x=>x.eye.eye===side && x.texture));
             alignment.source=images.every(x=>x.raw)?'Per-view WebXR':images.every(x=>x.texture && !x.raw)?'Shared camera':images.some(x=>x.texture)?'Mixed sources':'No camera';
-            panel(alignment.stage,alignment.source,alignment.ready);
+            alignment.update(time,session.inputSources);
+            const orientation=alignment.profile.orientations[alignment.eye] ?? 0;
+            panel(alignment.stage,alignment.source,alignment.ready,cameraOrientations[orientation].label);
           }
           for(const {eye,texture} of images){
             if(!target) continue;
@@ -273,7 +276,9 @@ async function start(calibrate=false){
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D,texture || null);
             const vp=[v.x,v.y,v.width,v.height];
-            draw(eye.projectionMatrix,eye.transform.inverse.matrix,target,[.20,.20],vp,texture ? 1 : 2,false,(alignment?.offsets || offsets)[eye.eye],Boolean(alignment));
+            const {offsets,orientations}=alignment?.profile || calibration;
+            draw(eye.projectionMatrix,eye.transform.inverse.matrix,target,[.20,.20],vp,
+              texture ? 1 : 2,false,offsets[eye.eye],Boolean(alignment),orientations[eye.eye]);
             if(alignment) draw(eye.projectionMatrix,eye.transform.inverse.matrix,target,[1,1],vp,0,2);
           }
           result='Immersive AR started · '+(cameraGranted===false?'camera-access not granted · ':'')+eyes.join(' · ')+(sawGrip?' · grip observed':' · waiting for controller grip');

@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Validate v0.2.0 eye calibration and the near-distance check on Quest 3. Live filtering and trigger cycling were previously confirmed. Foreground occlusion remains open.
+Verify v0.2.1 image orientation during head turns and tilts on Quest 3, then check near-distance alignment. Live filtering and trigger cycling were previously confirmed. Foreground occlusion remains open.
 
 ## Working agreements
 

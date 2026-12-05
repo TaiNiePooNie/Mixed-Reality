@@ -49,7 +49,7 @@ Thermal, night vision and X-ray appearances derive from visible camera imagery. 
 | Phase | Result | Next |
 |---|---|---|
 | 0 | Workflow and plan reviewed against all twelve requested cards, interaction rules, audio and haptic cues, first-use guidance, visual direction and Quest 3 acceptance criteria. | Phase 1 in the first implementation session. |
-| 1 | Quest 3 tester confirmed live effects and trigger cycling after v0.1.2. Both eyes see the card image. Moving a hand in front of or behind the card produces the same filtering. | v0.2.0 identifies the source in-headset and provides saved per-eye translation and a near-distance check. Verify registration during movement. Foreground occlusion is open. |
+| 1 | Quest 3 tester confirmed live effects and trigger cycling after v0.1.2. Both eyes see the card image. Moving a hand in front of or behind the card produces the same filtering. | v0.2.1 adds per-eye orientation controls after a report of reversed motion during head turns and tilts. Verify that both views move together using the split aperture, then check alignment up close. Foreground occlusion is open. |
 | 2 | Exported 13 evaluated card meshes with Blender 5.3, preserving the original 32 mm body width and 3.2 mm thickness in the GLB. v0.1.3 draws the body, bevels, switches, markings and filter aperture at the existing 20 cm play scale. | Check the profile and controls on Quest. Full Blender compositor and material parity remains open. |
 
 [Original card geometry](assets/PASSTHRU-001.glb) · [Comparison views and headset check](README.md)
