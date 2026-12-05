@@ -2,6 +2,8 @@
 
 A controller-held WebXR camera probe for Meta Quest 3. The landing page uses synthetic lighting fixtures. The immersive card samples the camera texture supplied for each eye during that frame. Room images stay on the GPU. The controller trigger cycles tones.
 
+The [Blender 5.3 export](assets/PASSTHRU-001.glb) contains the evaluated body, aperture, buttons, switch and markings. The app scales its 32 mm body to 20 cm and shades the aperture with the live E-INK effect.
+
 ## Quest check
 
 1. Open the HTTPS project page in Quest Browser. Select **Enable headset camera**, then **Test room camera**. A shared environment feed can prove live filtering but leaves per-eye registration open. In the XR prompt, allow immersive mode and any camera permission offered. An open frame shows ordinary passthrough when per-eye pixels are unavailable. Exit XR to read the diagnostic.

@@ -1,5 +1,5 @@
-import {makeFrame} from './frame.js?v=0.1.2';
-import {openRoomCamera} from './camera.mjs?v=0.1.2';
+import {loadCard} from './card.js?v=0.1.3';
+import {openRoomCamera} from './camera.mjs?v=0.1.3';
 const canvas = document.querySelector('canvas');
 const report = document.querySelector('#report');
 const enter = document.querySelector('#enter');
@@ -18,22 +18,30 @@ function shader(type, source) {
   return part;
 }
 
-function renderer() {
+async function renderer() {
   const program = gl.createProgram();
   gl.attachShader(program, shader(gl.VERTEX_SHADER, `#version 300 es
     uniform mat4 projection, view, model;
     uniform vec2 size;
-    out vec2 local;
+    layout(location=0) in vec3 position;
+    layout(location=1) in vec3 normal;
+    uniform int background;
+    out vec3 surfaceNormal;
     void main(){
-      local=vec2(gl_VertexID & 1, gl_VertexID >> 1);
-      gl_Position=projection*view*model*vec4((local-.5)*size,0.,1.);
+      vec2 local=vec2(gl_VertexID & 1, gl_VertexID >> 1);
+      surfaceNormal=mat3(model)*normal;
+      vec3 point=background==1 ? vec3((local-.5)*size,0.) : position*vec3(size,size.x)/.032;
+      gl_Position=projection*view*model*vec4(point,1.);
     }`));
   gl.attachShader(program, shader(gl.FRAGMENT_SHADER, `#version 300 es
     precision highp float;
-    uniform sampler2D cameraTex, faceTex;
+    precision highp int;
+    uniform sampler2D cameraTex;
     uniform vec4 viewport;
     uniform int live, background, fixture, tone;
-    in vec2 local;
+    uniform vec4 baseColor;
+    uniform int aperture;
+    in vec3 surfaceNormal;
     out vec4 color;
     vec3 sampleFixture(vec2 uv){
       float bars=.5+.5*sin(uv.x*50.+uv.y*8.);
@@ -47,10 +55,13 @@ function renderer() {
       vec2 uv=(gl_FragCoord.xy-viewport.xy)/viewport.zw;
       vec3 source=live==1?texture(cameraTex,uv).rgb:sampleFixture(uv);
       if(background==1){color=vec4(source,1.);return;}
-      vec4 face=texture(faceTex,vec2(local.x,1.-local.y));
-      vec2 corner=max(abs(local-.5)-.463,0.);
-      if(length(corner)>.037) discard;
-      if(face.a>.5){color=vec4(face.rgb,1.);return;}
+      if(aperture==0){
+        vec3 n=normalize(surfaceNormal);
+        float diffuse=.42+.58*abs(dot(n,normalize(vec3(-.4,.7,.8))));
+        float sheen=pow(abs(dot(n,normalize(vec3(.2,.6,1.)))),12.);
+        color=vec4(sqrt(baseColor.rgb)*diffuse+.15*sheen,1.);
+        return;
+      }
       if(live==2) discard;
       float luminance=clamp(dot(source,vec3(.2126,.7152,.0722)),0.,1.);
       float l=sqrt(luminance);
@@ -64,17 +75,29 @@ function renderer() {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  makeFrame(gl);
-  gl.uniform1i(gl.getUniformLocation(program,"faceTex"),1);
+  const parts=await loadCard(gl);
   const u = name => gl.getUniformLocation(program,name);
-  const loc = Object.fromEntries('projection view model size viewport live background fixture tone'.split(' ').map(k=>[k,u(k)]));
+  const loc = Object.fromEntries('projection view model size viewport live background fixture tone baseColor aperture'.split(' ').map(k=>[k,u(k)]));
   return function draw(projection, view, model, size, vp, live, background=false) {
     gl.viewport(...vp);
     for(const [key,value] of Object.entries({projection,view,model})) gl.uniformMatrix4fv(loc[key],false,value);
     gl.uniform2fv(loc.size,size);
     gl.uniform4fv(loc.viewport,vp);
     for(const [key,value] of Object.entries({live,background,fixture:scene.selectedIndex,tone:variant})) gl.uniform1i(loc[key],Number(value));
-    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    if(background){
+      gl.disable(gl.DEPTH_TEST);
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      return;
+    }
+    gl.enable(gl.DEPTH_TEST);
+    for(const part of parts){
+      gl.bindVertexArray(part.vao);
+      gl.uniform1i(loc.aperture,Number(part.aperture));
+      gl.uniform4fv(loc.baseColor,part.color);
+      const indices=part.indices;
+      gl.drawElements(gl.TRIANGLES,indices.count,indices.componentType,indices.byteOffset || 0);
+    }
+    gl.bindVertexArray(null);
   };
 }
 
@@ -87,7 +110,10 @@ function preview(){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   const vp=[0,0,canvas.width,canvas.height];
   draw(identity,identity,identity,[2,2],vp,false,true);
-  draw(identity,identity,identity,[.9,1.35],vp,false);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  const projection=new Float32Array(identity);
+  projection[10]=-1;
+  draw(projection,identity,identity,[.9,1.35],vp,false);
 }
 function status(message){
   if(message!==lastReport){lastReport=message;report.textContent=message;}
@@ -171,7 +197,7 @@ async function start(){
         const pose=frame.getViewerPose(space);
         gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);
         gl.clearColor(0,0,0,0);
-        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         if(pose){
           const controller=Array.from(session.inputSources).find(s=>s.gripSpace);
           const grip=controller && frame.getPose(controller.gripSpace,space);
@@ -207,7 +233,7 @@ async function start(){
 }
 try{
   if(!gl) throw Error('WebGL 2 unavailable');
-  draw=renderer();
+  draw=await renderer();
   preview();
   scene.onchange=preview;
   mode.onclick=()=>{cycle();preview();};
