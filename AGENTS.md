@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Live filtering and trigger cycling work in the Quest 3 headset test. The Blender geometry now drives the card in v0.1.3. The next optics checks are per-eye alignment and foreground occlusion. A room reconstruction is a proposed direction.
+Validate v0.2.0 eye calibration and the near-distance check on Quest 3. Live filtering and trigger cycling were previously confirmed. Foreground occlusion remains open.
 
 ## Working agreements
 

@@ -1,6 +1,6 @@
 // The exported card contains static, indexed meshes in a shared coordinate system.
 export async function loadCard(gl) {
-  const response = await fetch('./assets/PASSTHRU-001.glb?v=0.1.3');
+  const response = await fetch('./assets/PASSTHRU-001.glb?v=0.2.0');
   if (!response.ok) throw Error('Card model unavailable (' + response.status + ')');
   const bytes = await response.arrayBuffer();
   const header = new DataView(bytes);

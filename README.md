@@ -10,6 +10,12 @@ The [Blender 5.3 export](assets/PASSTHRU-001.glb) contains the evaluated body, a
 2. Hold one tracked controller upright. Wave your free hand across the card edge. Check each eye separately, then turn your head and move the card aside. Look for an aligned moving hand through the filter and ordinary passthrough outside. Press the trigger to compare tones.
 3. Exit immersive mode. Record the per-eye texture sizes or error, the browser and headset OS versions, and any offset, lag, missing eye or residual filtering. Texture availability alone leaves the alignment check open.
 
+## Eye calibration
+
+Enable the headset camera, select **Calibrate eyes**, and hold a controller edge across the crosshair. The target stays 55 cm in front of the initial headset pose. The clear half shows passthrough and the other half shows camera video. Follow the eye prompts, nudge the other thumbstick until the edge meets across the split, and squeeze a trigger. After both eyes, bring the controller closer to check for parallax and squeeze again to save. Exiting early discards the attempt.
+
+The headset browser stores the two image offsets and the head and controller poses at confirmation locally. Normal card use applies the offsets to camera sampling. **Reset alignment** clears the saved calibration. The panel identifies a shared camera feed or per-view WebXR textures. The offsets correct translation at a working distance; depth-dependent parallax and foreground occlusion remain open.
+
 ## Desktop comparison
 
 Serve this directory with a static HTTP server. Compare Bright, Dim and Textured using the tone button. The neutral paper default lifts dim detail. Inverse flips those levels. Shadow and highlight isolate the two ramp ranges recovered from the Blender file. These isolated ramps approximate parts of its compositor graph.
