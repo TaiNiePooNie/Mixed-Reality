@@ -1,4 +1,4 @@
-import {makeFrame} from './frame.js';
+import {makeFrame} from './frame.js?v=0.1.0';
 const canvas = document.querySelector('canvas');
 const report = document.querySelector('#report');
 const enter = document.querySelector('#enter');

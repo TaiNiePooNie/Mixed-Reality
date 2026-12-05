@@ -13,3 +13,4 @@ The first Quest 3 test reported an unsupported session configuration. The revise
 - Keep the interface modern, minimal and legible at arm’s length. Use small icons with generous hit areas, tight spacing, permanent card labels and short action text. Keep controls near the active card. Use purposeful motion for draws, snaps, variant changes and release. Avoid decorative graphics, filler copy and idle motion that competes with the room.
 - Confirm meaningful actions with visible state changes. Use short spatial sounds and supported controller haptics to reinforce them. Verify the same actions with bare hands and muted audio.
 - Keep changes scoped to the batch. Preserve the Blender original, verify your own work and keep documentation lean enough to use during a headset session.
+- For every app release, bump the visible version and module URL versions together. Verify the published version on Pages and include it in the check-in.
